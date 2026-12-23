@@ -2,45 +2,45 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical"
     android:background="#F7F8FC"
+    android:orientation="vertical"
     android:padding="24dp">
 
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
+        android:layout_marginTop="25dp"
         android:text="My Tasks"
+        android:textColor="#20243A"
         android:textSize="30sp"
-        android:textStyle="bold"
-        android:textColor="#20243A"
-        android:layout_marginTop="25dp"/>
+        android:textStyle="bold" />
 
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
         android:text="Stay organized. Get things done."
-        android:textSize="14sp"
         android:textColor="#85899B"
-        android:layout_marginTop="6dp"/>
+        android:textSize="14sp" />
 
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
+        android:layout_marginTop="35dp"
         android:text="Today's Tasks"
-        android:textSize="20sp"
-        android:textStyle="bold"
         android:textColor="#20243A"
-        android:layout_marginTop="35dp"/>
+        android:textSize="20sp"
+        android:textStyle="bold" />
 
     <TextView
         android:id="@+id/taskCount"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="0 tasks completed"
-        android:textSize="13sp"
-        android:textColor="#85899B"
         android:layout_marginTop="6dp"
-        android:layout_marginBottom="15dp"/>
+        android:layout_marginBottom="15dp"
+        android:text="0 tasks completed"
+        android:textColor="#85899B"
+        android:textSize="13sp" />
 
     <ScrollView
         android:layout_width="match_parent"
@@ -51,7 +51,7 @@
             android:id="@+id/taskContainer"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical"/>
+            android:orientation="vertical" />
 
     </ScrollView>
 
@@ -59,11 +59,11 @@
         android:id="@+id/addTaskButton"
         android:layout_width="match_parent"
         android:layout_height="55dp"
-        android:text="+ Add New Task"
-        android:textSize="15sp"
-        android:textStyle="bold"
-        android:textColor="#FFFFFF"
+        android:layout_marginTop="15dp"
         android:backgroundTint="#6658D3"
-        android:layout_marginTop="15dp"/>
+        android:text="+ Add New Task"
+        android:textColor="#FFFFFF"
+        android:textSize="15sp"
+        android:textStyle="bold" />
 
 </LinearLayout>
