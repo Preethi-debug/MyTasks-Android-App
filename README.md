@@ -166,3 +166,21 @@ The APK can be installed on a compatible Android device for testing.
 
 !\[Notification](screenshots/Screenshot%202026-12-25%20102203.png)
 
+
+
+
+
+\## Deployment Preparation
+
+
+
+\- Debug APK generated for application testing.
+
+\- Signed release Android App Bundle (AAB) generated.
+
+\- App prepared for future Google Play Store submission.
+
+
+
+Note: The application has not yet been published on Google Play Store.
+
