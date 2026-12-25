@@ -1,4 +1,3 @@
-
 package com.example.mytasks;
 
 public class Task {
@@ -7,6 +6,9 @@ public class Task {
     private int id;
     private String title;
     private boolean completed;
+
+    public Task() {
+    }
 
     public int getUserId() {
         return userId;

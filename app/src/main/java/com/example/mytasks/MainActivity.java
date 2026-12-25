@@ -6,6 +6,7 @@ import android.app.AlertDialog;
 import android.os.Bundle;
 import android.graphics.Color;
 import android.graphics.Paint;
+import android.view.Gravity;
 import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.CheckBox;
@@ -14,6 +15,12 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import android.content.SharedPreferences;
+
+import com.google.gson.Gson;
+import com.google.gson.reflect.TypeToken;
+
+import java.lang.reflect.Type;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -25,9 +32,14 @@ public class MainActivity extends Activity {
 
     LinearLayout taskContainer;
     TextView taskCount;
-    ArrayList<CheckBox> tasks = new ArrayList<>();
+
+    ArrayList<Task> taskItems = new ArrayList<>();
 
     ApiService apiService;
+    SharedPreferences preferences;
+
+    private static final String PREF_NAME = "MyTasksData";
+    private static final String TASKS_KEY = "savedTasks";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -36,18 +48,67 @@ public class MainActivity extends Activity {
 
         taskContainer = findViewById(R.id.taskContainer);
         taskCount = findViewById(R.id.taskCount);
+
         Button addButton = findViewById(R.id.addTaskButton);
 
         apiService = RetrofitClient.getApiService();
 
-        taskCount.setText("Connecting to server...");
+        preferences = getSharedPreferences(
+                PREF_NAME, MODE_PRIVATE);
+
+        loadTasks();
 
         fetchTasks();
 
         addButton.setOnClickListener(v -> showAddTaskDialog());
     }
 
-    // GET API: Check API connection
+    // Load saved tasks from local storage
+    private void loadTasks() {
+
+        String json = preferences.getString(TASKS_KEY, "");
+
+        if (!json.isEmpty()) {
+
+            try {
+                Type type = new TypeToken<ArrayList<Task>>() {
+                }.getType();
+
+                ArrayList<Task> savedTasks =
+                        new Gson().fromJson(json, type);
+
+                if (savedTasks != null) {
+                    taskItems = savedTasks;
+                }
+
+            } catch (Exception e) {
+                taskItems = new ArrayList<>();
+                Toast.makeText(this,
+                        "Unable to load saved tasks",
+                        Toast.LENGTH_SHORT).show();
+            }
+        }
+
+        taskContainer.removeAllViews();
+
+        for (Task task : taskItems) {
+            displayTask(task);
+        }
+
+        updateTaskCount();
+    }
+
+    // Save tasks to local storage
+    private void saveTasks() {
+
+        String json = new Gson().toJson(taskItems);
+
+        preferences.edit()
+                .putString(TASKS_KEY, json)
+                .apply();
+    }
+
+    // GET API: Check server connection without replacing local tasks
     private void fetchTasks() {
 
         apiService.getTasks().enqueue(new Callback<List<Task>>() {
@@ -57,22 +118,15 @@ public class MainActivity extends Activity {
                     Call<List<Task>> call,
                     Response<List<Task>> response) {
 
-                if (response.isSuccessful() && response.body() != null) {
-
-                    // Start with an empty task list
-                    taskContainer.removeAllViews();
-                    tasks.clear();
-                    updateTaskCount();
+                if (response.isSuccessful()) {
 
                     Toast.makeText(
                             MainActivity.this,
-                            "Connected! Add your own tasks.",
+                            "Server connected successfully",
                             Toast.LENGTH_SHORT
                     ).show();
 
                 } else {
-
-                    taskCount.setText("Unable to connect");
 
                     Toast.makeText(
                             MainActivity.this,
@@ -83,14 +137,13 @@ public class MainActivity extends Activity {
             }
 
             @Override
-            public void onFailure(Call<List<Task>> call, Throwable t) {
-
-                taskCount.setText("Connection failed");
+            public void onFailure(
+                    Call<List<Task>> call, Throwable t) {
 
                 Toast.makeText(
                         MainActivity.this,
-                        "Network error: " + t.getMessage(),
-                        Toast.LENGTH_LONG
+                        "Offline mode: Your tasks are saved locally",
+                        Toast.LENGTH_SHORT
                 ).show();
             }
         });
@@ -109,10 +162,11 @@ public class MainActivity extends Activity {
                 .setView(input)
                 .setPositiveButton("Add", (dialog, which) -> {
 
-                    String taskName = input.getText().toString().trim();
+                    String taskName =
+                            input.getText().toString().trim();
 
                     if (!taskName.isEmpty()) {
-                        sendTaskToAPI(taskName);
+                        addNewTask(taskName);
                     } else {
                         Toast.makeText(
                                 this,
@@ -125,13 +179,36 @@ public class MainActivity extends Activity {
                 .show();
     }
 
-    // POST API: Send new task
-    private void sendTaskToAPI(String taskName) {
+    // Save locally first, then send to API
+    private void addNewTask(String taskName) {
 
         Task newTask = new Task();
+
         newTask.setUserId(1);
+        newTask.setId(
+                (int) (System.currentTimeMillis() & 0x7fffffff));
         newTask.setTitle(taskName);
         newTask.setCompleted(false);
+
+        taskItems.add(newTask);
+
+        displayTask(newTask);
+        saveTasks();
+        updateTaskCount();
+
+        ReminderHelper.scheduleReminder(this, newTask);
+
+        Toast.makeText(
+                this,
+                "Task saved successfully!",
+                Toast.LENGTH_SHORT
+        ).show();
+
+        sendTaskToAPI(newTask);
+    }
+
+    // POST API
+    private void sendTaskToAPI(Task newTask) {
 
         apiService.createTask(newTask).enqueue(new Callback<Task>() {
 
@@ -140,44 +217,36 @@ public class MainActivity extends Activity {
                     Call<Task> call,
                     Response<Task> response) {
 
-                if (response.isSuccessful() && response.body() != null) {
-
-                    addTask(taskName, false);
-
+                if (!response.isSuccessful()) {
                     Toast.makeText(
                             MainActivity.this,
-                            "Task added successfully!",
-                            Toast.LENGTH_SHORT
-                    ).show();
-
-                } else {
-
-                    Toast.makeText(
-                            MainActivity.this,
-                            "Unable to add task: " + response.code(),
+                            "Task saved locally. API error: "
+                                    + response.code(),
                             Toast.LENGTH_SHORT
                     ).show();
                 }
             }
 
             @Override
-            public void onFailure(Call<Task> call, Throwable t) {
+            public void onFailure(
+                    Call<Task> call, Throwable t) {
 
                 Toast.makeText(
                         MainActivity.this,
-                        "Failed to add task: " + t.getMessage(),
-                        Toast.LENGTH_LONG
+                        "Task saved locally. API unavailable.",
+                        Toast.LENGTH_SHORT
                 ).show();
             }
         });
     }
 
-    // Display task with delete option
-    private void addTask(String taskName, boolean completed) {
+    // Display task with checkbox and delete option
+    private void displayTask(Task task) {
 
         LinearLayout taskRow = new LinearLayout(this);
+
         taskRow.setOrientation(LinearLayout.HORIZONTAL);
-        taskRow.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        taskRow.setGravity(Gravity.CENTER_VERTICAL);
         taskRow.setBackgroundColor(Color.WHITE);
         taskRow.setPadding(12, 4, 12, 4);
 
@@ -189,9 +258,11 @@ public class MainActivity extends Activity {
         rowParams.bottomMargin = 12;
 
         CheckBox checkBox = new CheckBox(this);
-        checkBox.setText(taskName);
+
+        checkBox.setText(task.getTitle());
         checkBox.setTextSize(15);
         checkBox.setTextColor(Color.rgb(48, 52, 74));
+
         checkBox.setButtonTintList(
                 android.content.res.ColorStateList.valueOf(
                         Color.rgb(102, 88, 211)));
@@ -202,42 +273,55 @@ public class MainActivity extends Activity {
                         ViewGroup.LayoutParams.WRAP_CONTENT,
                         1);
 
-        checkBox.setOnCheckedChangeListener((button, checked) -> {
-
-            if (checked) {
-                checkBox.setPaintFlags(
-                        checkBox.getPaintFlags()
-                                | Paint.STRIKE_THRU_TEXT_FLAG);
-            } else {
-                checkBox.setPaintFlags(
-                        checkBox.getPaintFlags()
-                                & (~Paint.STRIKE_THRU_TEXT_FLAG));
-            }
-
-            updateTaskCount();
-        });
-
         taskRow.addView(checkBox, checkParams);
 
         Button deleteButton = new Button(this);
+
         deleteButton.setText("Delete");
         deleteButton.setTextSize(11);
         deleteButton.setTextColor(Color.WHITE);
+
         deleteButton.setBackgroundTintList(
                 android.content.res.ColorStateList.valueOf(
                         Color.rgb(210, 75, 75)));
 
         taskRow.addView(deleteButton);
 
+        // Restore completion status before adding listener
+        checkBox.setChecked(task.isCompleted());
+
+        updateStrikeThrough(checkBox, task.isCompleted());
+
+        checkBox.setOnCheckedChangeListener((button, checked) -> {
+
+            task.setCompleted(checked);
+
+            updateStrikeThrough(checkBox, checked);
+
+            saveTasks();
+            updateTaskCount();
+
+            if (checked) {
+                ReminderHelper.cancelReminder(this, task);
+            } else {
+                ReminderHelper.scheduleReminder(this, task);
+            }
+        });
+
         deleteButton.setOnClickListener(v -> {
 
             new AlertDialog.Builder(this)
                     .setTitle("Delete Task")
-                    .setMessage("Are you sure you want to delete this task?")
+                    .setMessage(
+                            "Are you sure you want to delete this task?")
                     .setPositiveButton("Delete", (dialog, which) -> {
 
+                        ReminderHelper.cancelReminder(this, task);
+
                         taskContainer.removeView(taskRow);
-                        tasks.remove(checkBox);
+                        taskItems.remove(task);
+
+                        saveTasks();
                         updateTaskCount();
 
                         Toast.makeText(
@@ -251,11 +335,21 @@ public class MainActivity extends Activity {
         });
 
         taskContainer.addView(taskRow, rowParams);
-        tasks.add(checkBox);
+    }
 
-        checkBox.setChecked(completed);
+    // Strike-through completed tasks
+    private void updateStrikeThrough(
+            CheckBox checkBox, boolean completed) {
 
-        updateTaskCount();
+        if (completed) {
+            checkBox.setPaintFlags(
+                    checkBox.getPaintFlags()
+                            | Paint.STRIKE_THRU_TEXT_FLAG);
+        } else {
+            checkBox.setPaintFlags(
+                    checkBox.getPaintFlags()
+                            & (~Paint.STRIKE_THRU_TEXT_FLAG));
+        }
     }
 
     // Update completed task count
@@ -263,14 +357,14 @@ public class MainActivity extends Activity {
 
         int completed = 0;
 
-        for (CheckBox task : tasks) {
-            if (task.isChecked()) {
+        for (Task task : taskItems) {
+            if (task.isCompleted()) {
                 completed++;
             }
         }
 
         taskCount.setText(
-                completed + " of " + tasks.size()
+                completed + " of " + taskItems.size()
                         + " tasks completed");
     }
 }

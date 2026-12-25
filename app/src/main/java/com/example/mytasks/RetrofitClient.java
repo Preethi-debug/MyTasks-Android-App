@@ -1,4 +1,3 @@
-
 package com.example.mytasks;
 
 import retrofit2.Retrofit;
@@ -11,20 +10,18 @@ public class RetrofitClient {
 
     private static Retrofit retrofit;
 
-    public static Retrofit getInstance() {
+    public static ApiService getApiService() {
 
         if (retrofit == null) {
 
             retrofit = new Retrofit.Builder()
                     .baseUrl(BASE_URL)
-                    .addConverterFactory(GsonConverterFactory.create())
+                    .addConverterFactory(
+                            GsonConverterFactory.create()
+                    )
                     .build();
         }
 
-        return retrofit;
-    }
-
-    public static ApiService getApiService() {
-        return getInstance().create(ApiService.class);
+        return retrofit.create(ApiService.class);
     }
 }
