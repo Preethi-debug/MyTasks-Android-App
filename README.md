@@ -120,3 +120,27 @@ Developed as part of the Android Development Internship at Apex Planet Software.
 
 GitHub: \[Preethi-debug](https://github.com/Preethi-debug)
 
+
+
+\## APK Build
+
+
+
+A debug APK can be generated through Android Studio:
+
+
+
+\*\*Build → Build Bundle(s) / APK(s) → Build APK(s)\*\*
+
+
+
+Output location:
+
+
+
+`app/build/outputs/apk/debug/app-debug.apk`
+
+
+
+The APK can be installed on a compatible Android device for testing.
+
