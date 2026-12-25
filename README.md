@@ -144,3 +144,25 @@ Output location:
 
 The APK can be installed on a compatible Android device for testing.
 
+
+
+\## Screenshots
+
+
+
+\### Home Screen
+
+!\[Home Screen](screenshots/Screenshot%202026-12-25%20101933.png)
+
+
+
+\### Task Management
+
+!\[Task Management](screenshots/Screenshot%202026-12-25%20102012.png)
+
+
+
+\### Notification
+
+!\[Notification](screenshots/Screenshot%202026-12-25%20102203.png)
+
